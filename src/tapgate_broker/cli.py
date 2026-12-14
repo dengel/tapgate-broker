@@ -3,8 +3,11 @@ import argparse
 
 def main():
     parser = argparse.ArgumentParser(prog="tapgate-broker")
-    parser.add_argument("command", choices=["demo"])
-    parser.parse_args()
+    parser.add_argument("command", choices=["demo", "git-demo"])
+    if parser.parse_args().command == "git-demo":
+        from .git_demo import run
+        return run()
+
     from .broker import Broker
     from .demo import Clock, MemoryRepo, POLICY, REQUEST, SimulatedApprover
 
