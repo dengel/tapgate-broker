@@ -5,6 +5,27 @@ existing Git branch. Milestone 2 exercises real Git objects and ref updates in
 disposable bare repositories. Approval remains simulated. The prototype
 provides **no real push protection**.
 
+## How a push works
+
+Approval covers one change from the reviewed commit to the proposed commit.
+Git checks the branch tip again as it writes the ref.
+
+```mermaid
+flowchart TD
+    Client["Client supplies a Git pack and a push request"] --> Snapshot
+    Snapshot["Broker imports the pack into a bare snapshot"] --> Check
+    Check{"Allowed branch and valid fast-forward<br/>from the current destination tip?"}
+    Check -->|No| Stop["Stop without updating the branch"]
+    Check -->|Yes| Review["Review the destination, branch, commit IDs and subjects"]
+    Review --> Approval{"Simulated consent and key assertion<br/>valid for this exact change?"}
+    Approval -->|No| Stop
+    Approval -->|Yes| Consume["Recheck policy and expiry, then consume the approval"]
+    Consume --> Write["Git conditionally updates the destination ref"]
+    Write -->|Tip matched| Done["executed<br/>Branch advanced"]
+    Write -->|Tip changed| Stale["stale<br/>Requires fresh review"]
+    Write -->|Response lost| Unknown["unknown<br/>Read the ref before any new request"]
+```
+
 ## Run locally
 
 Use Python 3.11 or newer. The Git demo and integration tests also require
