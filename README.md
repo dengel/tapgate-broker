@@ -87,7 +87,7 @@ asked for presence only, with no PIN or user verification.
 ## Keys and credentials
 
 The approval key signs the action's challenge under the RP ID
-`tapgate-broker.local`. It cannot push by itself. This prototype writes to a
+`tapgate-broker.invalid`. It cannot push by itself. This prototype writes to a
 local repository and holds no Git credential. Approval code does not run Git,
 and Git code does not see assertions. A networked broker would need its own
 narrowly scoped push credential, stored separately from the approval key.

@@ -45,7 +45,7 @@ from fido2.webauthn import AuthenticatorData
 
 from .broker import Cancelled
 
-RP_ID = "tapgate-broker.local"  # Never share Tapgate's: credentials must not cross.
+RP_ID = "tapgate-broker.invalid"  # Never share Tapgate's: credentials must not cross.
 RP_ID_HASH = hashlib.sha256(RP_ID.encode()).digest()
 UP = AuthenticatorData.FLAG.UP
 AT = AuthenticatorData.FLAG.AT

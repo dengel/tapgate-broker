@@ -1,5 +1,8 @@
 """The real-key command driven end to end over the fake device."""
+import ast
+from pathlib import Path
 import subprocess
+import sys
 
 import pytest
 
@@ -44,3 +47,17 @@ def test_smoke_without_a_key():
     output = []
     assert smoke.run(open_device=missing, out=output.append) == 1
     assert output[-1].startswith("Failed:")
+
+
+def test_smoke_cannot_reach_the_software_key():
+    source = Path(__file__).parents[1] / "src"
+    loaded = subprocess.run(
+        [sys.executable, "-c",
+         "import sys; sys.path.insert(0, sys.argv[1]); import tapgate_broker.smoke;"
+         "print('tapgate_broker.softkey' in sys.modules)", str(source)],
+        capture_output=True, text=True, check=True)
+    assert loaded.stdout.strip() == "False"
+    tree = ast.parse((source / "tapgate_broker" / "smoke.py").read_text())
+    names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+    names |= {n.name for n in ast.walk(tree) if isinstance(n, ast.alias)}
+    assert not names & {"SimulatedApprover", "SoftKey"}

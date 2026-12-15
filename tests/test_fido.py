@@ -104,7 +104,7 @@ def test_wire_approval(wire):
     ctap, device, _ = wire
     broker, repo, _ = make(ctap)
     _, req = device.requests[-1]
-    assert req[2]["id"] == RP_ID != "tapgate.local"
+    assert req[2]["id"] == RP_ID == "tapgate-broker.invalid"
     assert req[4] == [{"type": "public-key", "alg": -7}] and req[7] == {"rk": False}
     assert submit(broker) == "executed"
     command, req = device.requests[-1]

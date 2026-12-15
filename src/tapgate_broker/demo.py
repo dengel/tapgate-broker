@@ -5,7 +5,6 @@ from threading import Lock
 from .binding import Action
 from .fido import FidoApprover, enroll
 from .policy import Policy
-from .softkey import SoftKey
 
 POLICY = Policy("demo", "demo-origin", "refs/heads/main", 1)
 ROOT, OLD, NEW, OTHER = (c * 40 for c in "abcd")
@@ -58,6 +57,8 @@ class SimulatedApprover(FidoApprover):
     """Real FIDO2 verification over a software key, with automatic consent."""
 
     def __init__(self):
+        from .softkey import SoftKey  # demo-only: never loaded on import
+
         key = SoftKey()
         super().__init__(key, enroll(key), lambda review: True)
         self.reviews: list[tuple[Action, str]] = []
