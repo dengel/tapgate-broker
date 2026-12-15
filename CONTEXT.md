@@ -74,7 +74,7 @@ Acceptance tests
 
 ## Reference material
 
-The reviewed Tapgate revision is [c4093bf](https://github.com/dengel/tapgate/tree/c4093bf75fdaab2a7f4140c842a29843332062e5). A sibling checkout may be available at `../tapgate`. Treat it as read-only reference material. This project should build and test independently. Preserve the original MIT notice if copying substantial code.
+The reviewed Tapgate revision is [97237d8](https://github.com/dengel/tapgate/tree/97237d8f428968f8b1cdd71657e6fdf4c02dd0d1). A sibling checkout may be available at `../tapgate`. Treat it as read-only reference material. This project should build and test independently. Preserve the original MIT notice if copying substantial code.
 
 - `src/tapgate/binding.py` demonstrates immutable canonical bytes and a fresh nonce. Use a new broker-specific domain tag and action schema.
 - `src/tapgate/fido.py`, `tests/softkey.py` and `tests/test_wire.py` cover assertion verification and software-device tests. Reconsider counter policy for the supported keys. Avoid broad exception suppression in audit logging. The prior review reproduced a timeout and termination being swallowed after a verified tap.
