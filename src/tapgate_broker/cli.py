@@ -3,9 +3,13 @@ import argparse
 
 def main():
     parser = argparse.ArgumentParser(prog="tapgate-broker")
-    parser.add_argument("command", choices=["demo", "git-demo"])
-    if parser.parse_args().command == "git-demo":
+    parser.add_argument("command", choices=["demo", "git-demo", "smoke"])
+    command = parser.parse_args().command
+    if command == "git-demo":
         from .git_demo import run
+        return run()
+    if command == "smoke":
+        from .smoke import run
         return run()
 
     from .broker import Broker

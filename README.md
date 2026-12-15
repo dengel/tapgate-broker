@@ -2,8 +2,9 @@
 
 A standalone, offline prototype for approving one fast-forward update to an
 existing Git branch. Milestone 2 exercises real Git objects and ref updates in
-disposable bare repositories. Approval remains simulated. The prototype
-provides **no real push protection**.
+disposable bare repositories. Approval is a verified FIDO2 assertion; the
+demos and tests use a software key, and one command uses a real key against a
+throwaway repository. The prototype provides **no real push protection**.
 
 ## How a push works
 
@@ -17,7 +18,7 @@ flowchart TD
     Check{"Allowed branch and valid fast-forward<br/>from the current destination tip?"}
     Check -->|No| Stop["Stop without updating the branch"]
     Check -->|Yes| Review["Review the destination, branch, commit IDs and subjects"]
-    Review --> Approval{"Simulated consent and key assertion<br/>valid for this exact change?"}
+    Review --> Approval{"Consent and FIDO2 assertion<br/>valid for this exact change?"}
     Approval -->|No| Stop
     Approval -->|Yes| Consume["Recheck policy and expiry, then consume the approval"]
     Consume --> Write["Git conditionally updates the destination ref"]
@@ -31,8 +32,17 @@ flowchart TD
 Use Python 3.11 or newer. The Git demo and integration tests also require
 Git at `/usr/bin/git` (tested with Apple Git 2.39.5).
 
+Install the pinned runtime dependencies and pytest into a virtual
+environment. Installation needs cached packages or network access.
+
 ```sh
-PYTHONPATH=src python3 -m tapgate_broker.cli git-demo
+python3 -m venv .venv
+.venv/bin/python -m pip install --require-hashes -r requirements.lock
+.venv/bin/python -m pip install 'pytest>=8'
+```
+
+```sh
+PYTHONPATH=src .venv/bin/python -m tapgate_broker.cli git-demo
 ```
 
 This creates temporary client, snapshot and destination repositories, imports
@@ -43,22 +53,51 @@ are needed.
 For the original in-memory demo, run the following command.
 
 ```sh
-PYTHONPATH=src python3 -m tapgate_broker.cli demo
+PYTHONPATH=src .venv/bin/python -m tapgate_broker.cli demo
 ```
 
-The demo uses a fixed clock, a tiny commit graph and simulated consent with
-an ephemeral HMAC key. Expect a review of `demo-origin` / `refs/heads/main`,
+The demo uses a fixed clock, a tiny commit graph, automatic consent and a
+software key held in memory. Expect a review of `demo-origin` / `refs/heads/main`,
 then `approved -> executed` and a final tip of 40 c characters. Random
 request IDs, nonces and assertions stay out of the demo output.
 
-Run the tests with pytest. On a fresh checkout, create a virtual environment
-and install pytest first. Installation needs cached packages or network access.
+Run the tests with pytest. They never open a hardware device.
 
 ```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install 'pytest>=8'
 .venv/bin/python -m pytest -q
 ```
+
+## Real-key smoke test
+
+Connect exactly one security key and run this yourself in a terminal.
+
+```sh
+PYTHONPATH=src .venv/bin/python -m tapgate_broker.cli smoke
+```
+
+1. Tap to enroll a temporary credential.
+2. Read the review and type `yes`.
+3. Tap again to approve. The action expires 60 seconds after the review appears.
+
+Success prints `Result: executed` and a destination tip equal to the proposed
+commit. The command creates its own bare repository, takes no paths or
+credentials, and discards the repository and credential on exit. The key is
+asked for presence only, with no PIN or user verification.
+
+## Keys and credentials
+
+The approval key signs the action's challenge under the RP ID
+`tapgate-broker.local`. It cannot push by itself. This prototype writes to a
+local repository and holds no Git credential. Approval code does not run Git,
+and Git code does not see assertions. A networked broker would need its own
+narrowly scoped push credential, stored separately from the approval key.
+
+The broker checks the credential ID, RP ID hash, user-presence flag, ES256
+signature over the authenticator data and challenge, and a strictly increasing
+signature counter. Keys that always report a zero counter are unsupported.
+Enrollment rejects backup-eligible credentials and does not verify
+attestation. The terminal review is an untrusted display, and a tap shows
+nothing about what is being signed.
 
 ## Contract
 
@@ -98,6 +137,7 @@ The pack limits cover compressed input and object count. They do not bound
 expanded object sizes or provide process isolation. Use only disposable test
 data. Keep the snapshot and broker alive through any reconciliation.
 
-Both demos simulate consent, key verification, identity and time. Durable
-state, authenticated IPC, hardware approval, trusted display and a dedicated
-OS identity remain future work.
+Both demos simulate consent, the key, identity and time. Persistent
+enrollment, single-use state that survives a restart, authenticated IPC, a
+trusted display, a dedicated OS identity and a controlled pilot remain future
+work.
