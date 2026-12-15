@@ -69,7 +69,7 @@ class Broker:
         try:
             try:
                 status = self._process(request_id, raw, requester)
-            except Cancelled:
+            except (Cancelled, KeyboardInterrupt):
                 status = "cancelled"
             except TimeoutError:
                 status = "timeout"
@@ -122,11 +122,11 @@ class Broker:
             self._consumed.add(action.nonce)
             self._uncertain = (request_id, policy, action)
             try:
-                updated = self._repo.compare_and_swap(action)
-            except (OSError, Cancelled):
+                status = "executed" if self._repo.compare_and_swap(action) else "stale"
+                self._uncertain = None
+                return status
+            except (Exception, KeyboardInterrupt):  # the write may have happened
                 return "unknown"
-            self._uncertain = None
-            return "executed" if updated else "stale"
 
     def reconcile(self) -> Result | None:
         """Observe the ref after a lost response. Never resubmit a write."""

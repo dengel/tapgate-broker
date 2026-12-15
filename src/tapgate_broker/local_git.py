@@ -125,7 +125,8 @@ class LocalGit:
             git(self.remote, "update-ref", "--no-deref", action.ref,
                 action.new_oid, action.old_oid)
         except GitError:
-            if self.tip(self.policy) != action.old_oid:
+            # A tip already at new_oid may be this write: leave it unknown.
+            if self.tip(self.policy) not in (action.old_oid, action.new_oid):
                 return False
             raise
         return True

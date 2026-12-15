@@ -194,3 +194,28 @@ def test_sha256_policy(setup):
     assert submit(broker).status == "invalid"
     assert submit(broker, request(new_oid=new)).status == "executed"
     assert repo.tip(policy) == new
+
+
+@pytest.mark.parametrize("error", [ValueError, RuntimeError, KeyboardInterrupt, Cancelled])
+def test_any_write_failure_is_unknown(setup, error):
+    broker, repo, _, _ = setup
+
+    def fail(action):
+        raise error("secret detail")
+
+    repo.compare_and_swap = fail
+    assert submit(broker).status == "unknown"
+    assert [e.status for e in broker.events] == ["approved", "unknown"]
+    assert submit(broker).status == "reconciliation_required"
+    assert broker.reconcile().status == "observed_other"
+
+
+def test_interrupt_before_write_is_recorded():
+    def interrupt(*args):
+        raise KeyboardInterrupt
+
+    repo = MemoryRepo()
+    broker = Broker(POLICY, repo, SimulatedApprover(), Clock(), audit=interrupt)
+    assert submit(broker).status == "cancelled"
+    assert broker.events[-1].status == "cancelled"
+    assert not repo.attempts

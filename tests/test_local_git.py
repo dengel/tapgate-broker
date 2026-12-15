@@ -7,6 +7,7 @@ from threading import Event
 
 import pytest
 
+from tapgate_broker import local_git
 from tapgate_broker.broker import Broker
 from tapgate_broker.demo import POLICY, REQUEST, SimulatedApprover
 from tapgate_broker.git_demo import commit, prepare
@@ -191,3 +192,22 @@ def test_both_commits_imported_but_not_fast_forward(tmp_path):
     with snapshot(tmp_path, remote, POLICY, pack) as repo:
         assert submit(repo, key, other) == "invalid_change"
     assert not key.reviews and read_ref(remote) == old
+
+
+def test_failed_update_with_tip_at_new_is_unknown(tmp_path, monkeypatch):
+    remote, client, old, new = prepare(tmp_path)
+    real_git = local_git.git
+
+    def lose(directory, *args, **kwargs):
+        result = real_git(directory, *args, **kwargs)
+        if args[0] == "update-ref":
+            raise GitError("exit status lost after the write")
+        return result
+
+    monkeypatch.setattr(local_git, "git", lose)
+    with snapshot(tmp_path, remote, POLICY, export_commit(client, new)) as repo:
+        broker = Broker(POLICY, repo, SimulatedApprover())
+        request = json.dumps(json.loads(REQUEST) | {"new_oid": new})
+        assert broker.submit(request, requester="agent").status == "unknown"
+        assert broker.reconcile().status == "observed_new"
+    assert read_ref(remote) == new
