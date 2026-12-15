@@ -31,7 +31,7 @@ def prepare(root: Path, policy=POLICY):
 
 
 def run():
-    print("Disposable local Git repositories. Simulated consent and key.")
+    print("Disposable local Git repositories. Simulated consent, software key.")
     with TemporaryDirectory(prefix="tapgate-") as tmp:
         root = Path(tmp)
         remote, client, old, new = prepare(root)

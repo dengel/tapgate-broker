@@ -1,11 +1,11 @@
 """Offline fixtures shared only by the demo and tests."""
-import hmac
 import json
-import secrets
 from threading import Lock
 
 from .binding import Action
+from .fido import FidoApprover, enroll
 from .policy import Policy
+from .softkey import SoftKey
 
 POLICY = Policy("demo", "demo-origin", "refs/heads/main", 1)
 ROOT, OLD, NEW, OTHER = (c * 40 for c in "abcd")
@@ -54,18 +54,14 @@ class MemoryRepo:
             return True
 
 
-class SimulatedApprover:
+class SimulatedApprover(FidoApprover):
+    """Real FIDO2 verification over a software key, with automatic consent."""
+
     def __init__(self):
-        self._key = secrets.token_bytes(32)
+        key = SoftKey()
+        super().__init__(key, enroll(key), lambda review: True)
         self.reviews: list[tuple[Action, str]] = []
 
     def consent(self, action, review):
         self.reviews.append((action, review))
-        return True
-
-    def assert_presence(self, challenge):
-        return hmac.digest(self._key, challenge, "sha256")
-
-    def verify(self, challenge, assertion):
-        expected = hmac.digest(self._key, challenge, "sha256")
-        return hmac.compare_digest(expected, assertion)
+        return super().consent(action, review)
