@@ -8,6 +8,10 @@ throwaway repository. The prototype provides **no real push protection**.
 
 ## How a push works
 
+[Explore the interactive push diagram](https://dengel.github.io/tapgate-broker/)
+to see the proposed remote setup and compare five outcomes, including a
+branch that moves during review and a lost reply.
+
 Approval covers one change from the reviewed commit to the proposed commit.
 Git checks the branch tip again as it writes the ref.
 
